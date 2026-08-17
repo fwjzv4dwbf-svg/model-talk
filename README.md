@@ -157,8 +157,8 @@
         </div>
 
         <div class="stats-row">
-            <div id="card-index">LOADING...</div>
-            <div id="score-display">STAGE CLEAR: 0</div>
+            <div id="card-index">読み込み中...</div>
+            <div id="score-display">ステージクリア数: 0</div>
         </div>
 
         <div style="text-align: center; margin-bottom: 10px;">
@@ -172,15 +172,15 @@
                 <span id="meta-lesson" style="color:var(--accent-blue);">LESSON</span>
                 <span id="meta-topic">TOPIC</span>
             </div>
-            <div class="ipa-zone" id="ipa-display">発音記号: LOADING...</div>
+            <div class="ipa-zone" id="ipa-display">発音記号: 読み込み中...</div>
             <div class="display-zone" id="display-area"></div>
             <div class="quiz-grid" id="quiz-choices-zone"></div>
 
             <div class="ai-mic-panel" id="ai-mic-panel">
                 <button class="mic-btn" id="mic-btn" onclick="startCountdownFlow()">🎤</button>
-                <div class="countdown-overlay" id="countdown-number">READY</div>
+                <div class="countdown-overlay" id="countdown-number">準備完了</div>
                 <div style="font-size:12px; color:var(--sub); font-weight:bold; line-height:1.4;" id="mic-status">ボタンを押すと、3秒の効果音カウント後に録音が始まります</div>
-                <div class="ai-score-badge" id="ai-score-badge">-- PTS</div>
+                <div class="ai-score-badge" id="ai-score-badge">-- 点</div>
                 <div style="font-size:13px; color:var(--accent-success); margin-top:10px; font-weight:bold; background:rgba(0,0,0,0.6); padding:10px; border-radius:10px; display:none; border:1px solid #334155;" id="recognized-box">
                     AI解析が聞き取った音声表現: <br><span id="recognized-text" style="color:#fff; font-family:monospace; font-size:14px;"></span>
                 </div>
@@ -315,7 +315,7 @@
             document.getElementById('meta-lesson').textContent = item.lesson;
             document.getElementById('meta-topic').textContent = "TOPIC: " + item.topic;
             document.getElementById('ipa-display').innerHTML = `発音記号: ${item.ipa}`;
-            document.getElementById('card-index').textContent = `STAGE PROGRESS: ${currentIndex + 1} / ${dataset.length}`;
+            document.getElementById('card-index').textContent = `進捗: ${currentIndex + 1} / ${dataset.length}`;
             document.getElementById('progress').style.width = `${((currentIndex + 1) / dataset.length) * 100}%`;
 
             const displayZone = document.getElementById('display-area'); const quizGrid = document.getElementById('quiz-choices-zone');
@@ -328,7 +328,7 @@
             mainCard.classList.remove('active-speaking-border');
             
             document.getElementById('countdown-number').className = "countdown-overlay";
-            document.getElementById('countdown-number').textContent = "READY";
+            document.getElementById('countdown-number').textContent = "準備完了";
             document.getElementById('mic-status').textContent = "マイクボタンを押すと、3秒の効果音カウント後に録音が始まります";
             document.getElementById('ai-score-badge').style.display = 'none'; document.getElementById('recognized-box').style.display = 'none';
             document.getElementById('mic-btn').className = "mic-btn"; document.getElementById('ai-mic-panel').className = "ai-mic-panel";
@@ -412,7 +412,7 @@
                 count--;
                 if (count > 0) { numDisplay.textContent = count; playSeBeep(440, 0.06); } 
                 else if (count === 0) {
-                    clearInterval(timer); numDisplay.textContent = "NOW! 🔥 発音してください！";
+                    clearInterval(timer); numDisplay.textContent = "今です！🔥 発音してください！";
                     numDisplay.className = "countdown-overlay now"; playSeBeep(880, 0.15);
                     executeActualRecording();
                 }
@@ -437,7 +437,7 @@
                 let item = megaDatabase[activeStageKey][currentIndex]; let score = calculateAiScore(resultText, item.a);
                 
                 if (score >= 85) playSeSuccess(); else playSeWrong();
-                const badge = document.getElementById('ai-score-badge'); badge.textContent = score + " PTS";
+                const badge = document.getElementById('ai-score-badge'); badge.textContent = score + " 点";
                 badge.style.display = 'block'; badge.style.color = score >= 85 ? "var(--accent-success)" : "var(--accent-orange)";
                 showAnswer();
             };
@@ -459,7 +459,7 @@
         function processResult(isSuccess) {
             let dataset = megaDatabase[activeStageKey]; if (isSuccess) correctCountInStage++; currentIndex++;
             if(currentIndex >= dataset.length) {
-                if(correctCountInStage === dataset.length) { alert("🎉 STAGE CLEAR! 次が解禁されました！"); unlockNextStage(); } 
+                if(correctCountInStage === dataset.length) { alert("🎉 ステージクリア！次が解禁されました！"); unlockNextStage(); } 
                 else { alert("⚠️ 満点ではないためロックは解除されません。リベンジ！"); }
                 currentIndex = 0; correctCountInStage = 0;
             }
