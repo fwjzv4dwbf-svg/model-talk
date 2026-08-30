@@ -24,7 +24,10 @@ struct ToDoFormView: View {
         NavigationStack {
             Form {
                 TextField("タスク内容", text: $title)
+                    .listRowBackground(Theme.cardBackground)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(item == nil ? "タスクを追加" : "タスクを編集")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -47,7 +50,7 @@ struct ToDoFormView: View {
             let newItem = ToDoItem(title: trimmedTitle, timeSlot: timeSlot)
             modelContext.insert(newItem)
         }
-        modelContext.saveAndReloadWidgets()
+        modelContext.saveAndSync()
         dismiss()
     }
 }

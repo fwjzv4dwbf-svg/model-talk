@@ -7,7 +7,7 @@ struct TimeSlotToDoWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             TimeSlotToDoWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(Theme.background, for: .widget)
         }
         .configurationDisplayName("時間帯のToDo")
         .description("現在の時間帯に該当するToDoリストを表示します。")
@@ -25,7 +25,7 @@ struct TimeSlotToDoWidgetEntryView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if let title = entry.timeSlotTitle {
                 Text(title)
                     .font(.headline)
@@ -36,21 +36,24 @@ struct TimeSlotToDoWidgetEntryView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(visibleTodos) { todo in
-                        HStack(spacing: 4) {
-                            Image(systemName: todo.isCompleted ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(todo.isCompleted ? .green : .secondary)
-                            Text(todo.title)
-                                .strikethrough(todo.isCompleted)
-                                .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(visibleTodos) { todo in
+                            HStack(spacing: 6) {
+                                Image(systemName: todo.isCompleted ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(todo.isCompleted ? Theme.accent : Color.secondary)
+                                Text(todo.title)
+                                    .strikethrough(todo.isCompleted)
+                                    .lineLimit(1)
+                            }
+                            .font(.caption)
                         }
-                        .font(.caption)
+                        if entry.todos.count > visibleTodos.count {
+                            Text("他 \(entry.todos.count - visibleTodos.count) 件")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
                     }
-                    if entry.todos.count > visibleTodos.count {
-                        Text("他 \(entry.todos.count - visibleTodos.count) 件")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
+                    .cardStyle(padding: 10)
                 }
             } else {
                 Text("該当する時間帯はありません")

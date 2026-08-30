@@ -20,6 +20,7 @@ struct TimeSlotDetailView: View {
                     Text("\(timeSlot.startTime.formatted(date: .omitted, time: .shortened)) - \(timeSlot.endTime.formatted(date: .omitted, time: .shortened))")
                 }
             }
+            .listRowBackground(Theme.cardBackground)
 
             Section("ToDo") {
                 ForEach(sortedToDoItems) { item in
@@ -27,7 +28,7 @@ struct TimeSlotDetailView: View {
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 modelContext.delete(item)
-                                modelContext.saveAndReloadWidgets()
+                                modelContext.saveAndSync()
                             } label: {
                                 Label("削除", systemImage: "trash")
                             }
@@ -36,7 +37,7 @@ struct TimeSlotDetailView: View {
                             } label: {
                                 Label("編集", systemImage: "pencil")
                             }
-                            .tint(.blue)
+                            .tint(Theme.accent)
                         }
                 }
 
@@ -45,7 +46,10 @@ struct TimeSlotDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .listRowBackground(Theme.cardBackground)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
         .navigationTitle(timeSlot.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -87,11 +91,11 @@ struct ToDoRowView: View {
     var body: some View {
         Button {
             item.isCompleted.toggle()
-            modelContext.saveAndReloadWidgets()
+            modelContext.saveAndSync()
         } label: {
             HStack {
                 Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(item.isCompleted ? .blue : .secondary)
+                    .foregroundStyle(item.isCompleted ? Theme.accent : Color.secondary)
                 Text(item.title)
                     .strikethrough(item.isCompleted)
                     .foregroundStyle(item.isCompleted ? .secondary : .primary)

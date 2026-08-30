@@ -28,11 +28,16 @@ struct TimeSlotFormView: View {
                 Section("時間帯名") {
                     TextField("例: 午前ワーク", text: $title)
                 }
+                .listRowBackground(Theme.cardBackground)
+
                 Section("時間") {
                     DatePicker("開始時間", selection: $startTime, displayedComponents: .hourAndMinute)
                     DatePicker("終了時間", selection: $endTime, displayedComponents: .hourAndMinute)
                 }
+                .listRowBackground(Theme.cardBackground)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(timeSlot == nil ? "時間帯を追加" : "時間帯を編集")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -57,7 +62,7 @@ struct TimeSlotFormView: View {
             let newTimeSlot = TimeSlot(title: trimmedTitle, startTime: startTime, endTime: endTime)
             modelContext.insert(newTimeSlot)
         }
-        modelContext.saveAndReloadWidgets()
+        modelContext.saveAndSync()
         dismiss()
     }
 }

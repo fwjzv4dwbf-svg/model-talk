@@ -8,6 +8,8 @@ struct TimeSlotToDoApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .tint(Theme.accent)
+                .preferredColorScheme(.dark)
         }
         .modelContainer(modelContainer)
     }

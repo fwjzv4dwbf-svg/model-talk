@@ -14,9 +14,15 @@ struct ContentView: View {
                     NavigationLink(value: timeSlot) {
                         TimeSlotRowView(timeSlot: timeSlot)
                     }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 }
                 .onDelete(perform: deleteTimeSlots)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle("時間帯ごとのToDo")
             .navigationDestination(for: TimeSlot.self) { timeSlot in
                 TimeSlotDetailView(timeSlot: timeSlot)
@@ -43,39 +49,56 @@ struct ContentView: View {
                 TimeSlotFormView(timeSlot: nil)
             }
         }
+        .task {
+            await NotificationScheduler.requestAuthorizationIfNeeded()
+            NotificationScheduler.rescheduleAll(for: timeSlots)
+        }
     }
 
     private func deleteTimeSlots(at offsets: IndexSet) {
         for index in offsets {
             modelContext.delete(timeSlots[index])
         }
-        modelContext.saveAndReloadWidgets()
+        modelContext.saveAndSync()
     }
 }
 
 struct TimeSlotRowView: View {
     let timeSlot: TimeSlot
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(timeSlot.title)
-                .font(.headline)
-            Text("\(timeSlot.startTime.formatted(date: .omitted, time: .shortened)) - \(timeSlot.endTime.formatted(date: .omitted, time: .shortened))")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+    private var remainingCount: Int {
+        timeSlot.todoItems.filter { !$0.isCompleted }.count
+    }
 
-            let remaining = timeSlot.todoItems.filter { !$0.isCompleted }.count
-            if !timeSlot.todoItems.isEmpty {
-                Text("未完了 \(remaining) / 全 \(timeSlot.todoItems.count) 件")
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(timeSlot.title)
+                    .font(.headline)
+                Spacer()
+                Text("\(timeSlot.startTime.formatted(date: .omitted, time: .shortened)) - \(timeSlot.endTime.formatted(date: .omitted, time: .shortened))")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
+            }
+
+            if !timeSlot.todoItems.isEmpty {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(remainingCount == 0 ? Theme.accent : Color.secondary.opacity(0.4))
+                        .frame(width: 6, height: 6)
+                    Text("未完了 \(remainingCount) / 全 \(timeSlot.todoItems.count) 件")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
             }
         }
-        .padding(.vertical, 4)
+        .cardStyle()
     }
 }
 
 #Preview {
     ContentView()
         .modelContainer(for: [TimeSlot.self, ToDoItem.self], inMemory: true)
+        .tint(Theme.accent)
+        .preferredColorScheme(.dark)
 }
