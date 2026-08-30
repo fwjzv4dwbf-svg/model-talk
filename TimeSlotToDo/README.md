@@ -25,12 +25,14 @@
   - 時間帯の追加・編集(`TimeSlotFormView`): タイトル・開始時間・終了時間
   - 時間帯詳細(`TimeSlotDetailView`): 紐づくToDoの一覧・完了トグル・編集・削除
   - ToDoの追加・編集(`ToDoFormView`)
+- ヘルパー
+  - `TimeSlotResolver`(ステップ2): 現在時刻に該当する `TimeSlot` / その `ToDoItem` 一覧を抽出。時刻の比較は時・分のみで行い、日付をまたぐ時間帯(例: 開始22:00・終了06:00の「夜のタスク」)にも対応しています。
 
 ## 未実装(次のステップ)
 
-- WidgetKitウィジェット(現在時刻に応じたTimeSlotの自動表示切り替え)
+- WidgetKitウィジェット(`TimeSlotResolver` を使って現在時刻に応じたTimeSlotの自動表示切り替え)
 - App Groupsを使ったアプリ⇔ウィジェット間のデータ共有
-  (ウィジェットを追加する際は `modelContainer` を App Group の共有コンテナに向ける必要があります)
+  (ウィジェットを追加する際は `modelContainer` を App Group の共有コンテナに向け、`Models/` と `Helpers/` をウィジェット拡張のターゲットメンバーシップにも追加する必要があります)
 
 ## ディレクトリ構成
 
@@ -40,6 +42,8 @@ TimeSlotToDo/
   Models/
     TimeSlot.swift
     ToDoItem.swift
+  Helpers/
+    TimeSlotResolver.swift   現在時刻に該当するTimeSlot/ToDoの抽出
   Views/
     ContentView.swift        時間帯一覧
     TimeSlotFormView.swift   時間帯の追加・編集
