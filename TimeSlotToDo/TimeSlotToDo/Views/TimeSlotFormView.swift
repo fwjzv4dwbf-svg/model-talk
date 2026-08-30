@@ -57,6 +57,7 @@ struct TimeSlotFormView: View {
             let newTimeSlot = TimeSlot(title: trimmedTitle, startTime: startTime, endTime: endTime)
             modelContext.insert(newTimeSlot)
         }
+        modelContext.saveAndReloadWidgets()
         dismiss()
     }
 }

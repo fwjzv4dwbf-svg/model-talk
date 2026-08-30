@@ -49,6 +49,7 @@ struct ContentView: View {
         for index in offsets {
             modelContext.delete(timeSlots[index])
         }
+        modelContext.saveAndReloadWidgets()
     }
 }
 

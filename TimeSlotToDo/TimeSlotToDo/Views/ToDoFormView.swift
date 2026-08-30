@@ -47,6 +47,7 @@ struct ToDoFormView: View {
             let newItem = ToDoItem(title: trimmedTitle, timeSlot: timeSlot)
             modelContext.insert(newItem)
         }
+        modelContext.saveAndReloadWidgets()
         dismiss()
     }
 }

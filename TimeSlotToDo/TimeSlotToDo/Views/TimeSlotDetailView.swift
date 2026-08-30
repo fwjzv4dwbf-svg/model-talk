@@ -27,6 +27,7 @@ struct TimeSlotDetailView: View {
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
                                 modelContext.delete(item)
+                                modelContext.saveAndReloadWidgets()
                             } label: {
                                 Label("削除", systemImage: "trash")
                             }
@@ -80,11 +81,13 @@ struct TimeSlotDetailView: View {
 }
 
 struct ToDoRowView: View {
+    @Environment(\.modelContext) private var modelContext
     @Bindable var item: ToDoItem
 
     var body: some View {
         Button {
             item.isCompleted.toggle()
+            modelContext.saveAndReloadWidgets()
         } label: {
             HStack {
                 Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
