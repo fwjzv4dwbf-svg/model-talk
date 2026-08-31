@@ -1,18 +1,35 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Todo } from './types';
+import { TimeSlot, Todo } from './types';
 
-const STORAGE_KEY = '@todo-app/todos';
+const TIME_SLOTS_KEY = '@todo-app/timeSlots';
+const TODOS_KEY = '@todo-app/todos';
 
-export async function loadTodos(): Promise<Todo[]> {
-  const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  if (!raw) return [];
+async function loadJSON<T>(key: string, fallback: T): Promise<T> {
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return fallback;
   try {
-    return JSON.parse(raw) as Todo[];
+    return JSON.parse(raw) as T;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-export async function saveTodos(todos: Todo[]): Promise<void> {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+async function saveJSON(key: string, value: unknown): Promise<void> {
+  await AsyncStorage.setItem(key, JSON.stringify(value));
+}
+
+export function loadTimeSlots(): Promise<TimeSlot[]> {
+  return loadJSON(TIME_SLOTS_KEY, []);
+}
+
+export function saveTimeSlots(timeSlots: TimeSlot[]): Promise<void> {
+  return saveJSON(TIME_SLOTS_KEY, timeSlots);
+}
+
+export function loadTodos(): Promise<Todo[]> {
+  return loadJSON(TODOS_KEY, []);
+}
+
+export function saveTodos(todos: Todo[]): Promise<void> {
+  return saveJSON(TODOS_KEY, todos);
 }

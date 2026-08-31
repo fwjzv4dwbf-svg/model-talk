@@ -12,65 +12,70 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import TodoItem from './components/TodoItem';
-import { loadTodos, saveTodos } from './storage';
-import { Filter, Todo } from './types';
+import TodoRow from './components/TodoRow';
+import TimeSlotCard from './components/TimeSlotCard';
+import TimeSlotFormModal from './components/TimeSlotFormModal';
+import { loadTimeSlots, loadTodos, saveTimeSlots, saveTodos } from './storage';
+import { formatTime, isCurrentSlot, sortByStart } from './time';
+import { TimeSlot, Todo } from './types';
 
 export default function App() {
+  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
-  const [text, setText] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
   const [loaded, setLoaded] = useState(false);
+  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  const [isAddingSlot, setIsAddingSlot] = useState(false);
+  const [newTodoText, setNewTodoText] = useState('');
 
   useEffect(() => {
-    loadTodos().then((stored) => {
-      setTodos(stored);
+    Promise.all([loadTimeSlots(), loadTodos()]).then(([storedSlots, storedTodos]) => {
+      setTimeSlots(storedSlots);
+      setTodos(storedTodos);
       setLoaded(true);
     });
   }, []);
 
   useEffect(() => {
-    if (loaded) {
-      saveTodos(todos);
-    }
+    if (loaded) saveTimeSlots(timeSlots);
+  }, [timeSlots, loaded]);
+
+  useEffect(() => {
+    if (loaded) saveTodos(todos);
   }, [todos, loaded]);
 
+  const sortedSlots = useMemo(() => sortByStart(timeSlots), [timeSlots]);
+  const selectedSlot = timeSlots.find((s) => s.id === selectedSlotId) ?? null;
+
+  const todosForSlot = (slotId: string) => todos.filter((t) => t.timeSlotId === slotId);
+
+  const addTimeSlot = (input: Omit<TimeSlot, 'id'>) => {
+    setTimeSlots((prev) => [...prev, { id: Date.now().toString(), ...input }]);
+    setIsAddingSlot(false);
+  };
+
+  const deleteTimeSlot = (id: string) => {
+    setTimeSlots((prev) => prev.filter((s) => s.id !== id));
+    setTodos((prev) => prev.filter((t) => t.timeSlotId !== id));
+    setSelectedSlotId((current) => (current === id ? null : current));
+  };
+
   const addTodo = () => {
-    const title = text.trim();
-    if (!title) return;
+    const title = newTodoText.trim();
+    if (!title || !selectedSlotId) return;
     setTodos((prev) => [
-      { id: Date.now().toString(), title, done: false, createdAt: Date.now() },
+      { id: Date.now().toString(), title, done: false, timeSlotId: selectedSlotId },
       ...prev,
     ]);
-    setText('');
+    setNewTodoText('');
   };
 
   const toggleTodo = (id: string) => {
-    setTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
-    );
+    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   };
 
   const deleteTodo = (id: string) => {
     setTodos((prev) => prev.filter((t) => t.id !== id));
   };
-
-  const clearCompleted = () => {
-    setTodos((prev) => prev.filter((t) => !t.done));
-  };
-
-  const filteredTodos = useMemo(() => {
-    switch (filter) {
-      case 'active':
-        return todos.filter((t) => !t.done);
-      case 'done':
-        return todos.filter((t) => t.done);
-      default:
-        return todos;
-    }
-  }, [todos, filter]);
-
-  const remainingCount = todos.filter((t) => !t.done).length;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -80,71 +85,83 @@ export default function App() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>To Do リスト</Text>
-          <Text style={styles.headerSubtitle}>
-            残り {remainingCount} 件 / 全 {todos.length} 件
-          </Text>
-        </View>
-
-        <View style={styles.inputRow}>
-          <TextInput
-            style={styles.input}
-            placeholder="新しいタスクを入力"
-            placeholderTextColor="#999"
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={addTodo}
-            returnKeyType="done"
-          />
-          <Pressable style={styles.addButton} onPress={addTodo}>
-            <Text style={styles.addButtonText}>追加</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.filterRow}>
-          {(
-            [
-              { key: 'all', label: 'すべて' },
-              { key: 'active', label: '未完了' },
-              { key: 'done', label: '完了' },
-            ] as { key: Filter; label: string }[]
-          ).map((f) => (
-            <Pressable
-              key={f.key}
-              style={[styles.filterButton, filter === f.key && styles.filterButtonActive]}
-              onPress={() => setFilter(f.key)}
-            >
-              <Text
-                style={[
-                  styles.filterButtonText,
-                  filter === f.key && styles.filterButtonTextActive,
-                ]}
-              >
-                {f.label}
+        {selectedSlot ? (
+          <View style={styles.flex}>
+            <View style={styles.detailHeader}>
+              <Pressable onPress={() => setSelectedSlotId(null)}>
+                <Text style={styles.backButton}>‹ 一覧へ</Text>
+              </Pressable>
+              <Text style={styles.headerTitle}>{selectedSlot.title}</Text>
+              <Text style={styles.headerSubtitle}>
+                {formatTime(selectedSlot.start)} - {formatTime(selectedSlot.end)}
+                {isCurrentSlot(selectedSlot) ? '  ・現在の時間帯' : ''}
               </Text>
+            </View>
+
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.textInput}
+                placeholder="タスクを入力"
+                placeholderTextColor="#999"
+                value={newTodoText}
+                onChangeText={setNewTodoText}
+                onSubmitEditing={addTodo}
+                returnKeyType="done"
+              />
+              <Pressable style={styles.addButton} onPress={addTodo}>
+                <Text style={styles.addButtonText}>追加</Text>
+              </Pressable>
+            </View>
+
+            <FlatList
+              data={todosForSlot(selectedSlot.id)}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <TodoRow todo={item} onToggle={toggleTodo} onDelete={deleteTodo} />
+              )}
+              contentContainerStyle={styles.listContent}
+              ListEmptyComponent={<Text style={styles.emptyText}>タスクはありません</Text>}
+            />
+
+            <Pressable style={styles.deleteSlotButton} onPress={() => deleteTimeSlot(selectedSlot.id)}>
+              <Text style={styles.deleteSlotText}>この時間帯を削除</Text>
             </Pressable>
-          ))}
-        </View>
+          </View>
+        ) : (
+          <View style={styles.flex}>
+            <View style={styles.header}>
+              <Text style={styles.headerTitle}>時間帯ごとのToDo</Text>
+              <Text style={styles.headerSubtitle}>時間帯をタップして中のタスクを管理します</Text>
+            </View>
 
-        <FlatList
-          data={filteredTodos}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <TodoItem todo={item} onToggle={toggleTodo} onDelete={deleteTodo} />
-          )}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>タスクはありません</Text>
-          }
-        />
+            <FlatList
+              data={sortedSlots}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.listContent}
+              renderItem={({ item }) => (
+                <TimeSlotCard
+                  timeSlot={item}
+                  todos={todosForSlot(item.id)}
+                  onPress={() => setSelectedSlotId(item.id)}
+                />
+              )}
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>まだ時間帯がありません。下の＋から追加してください</Text>
+              }
+            />
 
-        {todos.some((t) => t.done) && (
-          <Pressable style={styles.clearButton} onPress={clearCompleted}>
-            <Text style={styles.clearButtonText}>完了済みを削除</Text>
-          </Pressable>
+            <Pressable style={styles.fab} onPress={() => setIsAddingSlot(true)}>
+              <Text style={styles.fabText}>＋ 時間帯を追加</Text>
+            </Pressable>
+          </View>
         )}
       </KeyboardAvoidingView>
+
+      <TimeSlotFormModal
+        visible={isAddingSlot}
+        onCancel={() => setIsAddingSlot(false)}
+        onSave={addTimeSlot}
+      />
     </SafeAreaView>
   );
 }
@@ -164,7 +181,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   headerTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: '800',
     color: '#1a1a1a',
   },
@@ -173,13 +190,24 @@ const styles = StyleSheet.create({
     color: '#888',
     marginTop: 4,
   },
+  detailHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  backButton: {
+    fontSize: 15,
+    color: '#4f7cff',
+    fontWeight: '600',
+    marginBottom: 8,
+  },
   inputRow: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    marginTop: 12,
+    marginTop: 4,
     marginBottom: 12,
   },
-  input: {
+  textInput: {
     flex: 1,
     backgroundColor: '#fff',
     borderRadius: 10,
@@ -201,29 +229,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 15,
   },
-  filterRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    marginBottom: 12,
-    gap: 8,
-  },
-  filterButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: '#e8eaf0',
-  },
-  filterButtonActive: {
-    backgroundColor: '#4f7cff',
-  },
-  filterButtonText: {
-    fontSize: 13,
-    color: '#555',
-    fontWeight: '600',
-  },
-  filterButtonTextActive: {
-    color: '#fff',
-  },
   listContent: {
     paddingHorizontal: 20,
     paddingBottom: 20,
@@ -234,15 +239,27 @@ const styles = StyleSheet.create({
     marginTop: 40,
     fontSize: 14,
   },
-  clearButton: {
+  deleteSlotButton: {
     alignSelf: 'center',
     marginBottom: 16,
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
-  clearButtonText: {
+  deleteSlotText: {
     color: '#ff5252',
     fontSize: 13,
     fontWeight: '600',
+  },
+  fab: {
+    margin: 20,
+    backgroundColor: '#4f7cff',
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  fabText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });

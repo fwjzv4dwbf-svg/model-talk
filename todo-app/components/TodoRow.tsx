@@ -7,7 +7,7 @@ type Props = {
   onDelete: (id: string) => void;
 };
 
-export default function TodoItem({ todo, onToggle, onDelete }: Props) {
+export default function TodoRow({ todo, onToggle, onDelete }: Props) {
   return (
     <View style={styles.row}>
       <Pressable

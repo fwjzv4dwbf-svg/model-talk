@@ -1,8 +1,18 @@
+export type TimeOfDay = {
+  hour: number;
+  minute: number;
+};
+
+export type TimeSlot = {
+  id: string;
+  title: string;
+  start: TimeOfDay;
+  end: TimeOfDay;
+};
+
 export type Todo = {
   id: string;
   title: string;
   done: boolean;
-  createdAt: number;
+  timeSlotId: string;
 };
-
-export type Filter = 'all' | 'active' | 'done';
